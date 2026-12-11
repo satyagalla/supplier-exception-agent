@@ -17,7 +17,17 @@ python -m supplier_exception_agent demo --check-ambiguity
 | Superseded approval | The corrected January 15 ETA made waiting viable. The old approval was blocked with reason `supplier_eta_changed`. SQLite held zero orders. |
 | Ambiguous email | Clarification required. SQLite held zero orders. |
 | README excerpts and audit files | The excerpts matched the terminal lines. Both linked traces matched fresh SQLite trace output byte for byte. |
-| Recording | FFprobe measured 90.000 seconds. The captioned terminal replay uses excerpts from the actual run. |
+
+## Terminal walkthrough
+
+The current recording is a continuous 90-second screen capture of the real CLI. It shows execution and retry in one fresh database, then approval, correction, the blocked write, and its audit reason in a second database. The supplier correction run starts at 0:34. [Watch the recording](https://cdn.jsdelivr.net/gh/satyagalla/supplier-exception-agent@main/docs/demo/terminal-walkthrough.mp4)
+
+The README replay command also passed on Linux with an ASCII shell locale and Python's UTF-8 mode disabled in the environment. The `-X utf8` flag enabled UTF-8 for the command.
+
+```sh
+env -u OPENAI_API_KEY -u ANTHROPIC_API_KEY LC_ALL=C PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 \
+  python -X utf8 -m supplier_exception_agent demo --check-ambiguity
+```
 
 ## Live checks
 

@@ -29,20 +29,24 @@ Supplier ETA changed from 2027-01-20 (revision 1) to 2027-01-15 (revision 2).
 0 persisted orders.
 ```
 
-### Watch the 90-second terminal replay
-
-[![Captioned terminal replay of the approved transfer and the supplier correction that blocks the prior approval](docs/demo/terminal-replay.gif)](https://raw.githubusercontent.com/satyagalla/supplier-exception-agent/main/docs/demo/terminal-replay.mp4)
-
-[Open the MP4 recording](https://raw.githubusercontent.com/satyagalla/supplier-exception-agent/main/docs/demo/terminal-replay.mp4)
+### Run both cases
 
 Run the same demo from the repository root with Python 3.10+ and SQLite support.
 
 ```sh
-python -m supplier_exception_agent demo
+python -X utf8 -m supplier_exception_agent demo
 ```
 
 Replay is the default. It needs no API key or extra packages. Approvals are simulated.
 Each run creates fresh temporary SQLite databases and prints their paths.
+
+### Watch the 90-second terminal walkthrough
+
+The supplier correction starts at **0:34**. The recording shows both runs in a real terminal and includes on-screen captions.
+
+[![Watch the 90-second terminal walkthrough](docs/demo/terminal-walkthrough.png)](https://cdn.jsdelivr.net/gh/satyagalla/supplier-exception-agent@main/docs/demo/terminal-walkthrough.mp4)
+
+[Play the recording](https://cdn.jsdelivr.net/gh/satyagalla/supplier-exception-agent@main/docs/demo/terminal-walkthrough.mp4) · [Jump to the correction](https://cdn.jsdelivr.net/gh/satyagalla/supplier-exception-agent@main/docs/demo/terminal-walkthrough.mp4#t=34) · [Download the MP4 from GitHub](https://raw.githubusercontent.com/satyagalla/supplier-exception-agent/main/docs/demo/terminal-walkthrough.mp4)
 
 ## Inspect the workflow
 
@@ -55,7 +59,7 @@ The adapter returns the PO, ETA, exact quote, and a one-sentence summary. Code v
 
 ```sh
 review="$(mktemp -d)"
-agent() { python -m supplier_exception_agent --db "$review/erp.sqlite" "$@"; }
+agent() { python -X utf8 -m supplier_exception_agent --db "$review/erp.sqlite" "$@"; }
 agent init
 agent plan --payload-out "$review/transfer.json"
 cat "$review/transfer.json"
@@ -81,10 +85,10 @@ All backends use the same extraction schema, planner, approval gate, and mock ER
 
 | What you have | Command | Verification |
 | --- | --- | --- |
-| Python only | `python -m supplier_exception_agent demo` | Clean-checkout replay passed |
-| Signed-in Codex CLI | `python -m supplier_exception_agent demo --backend codex` | Stub passed. Live attempt received HTTP 401 |
-| Signed-in Claude Code CLI | `python -m supplier_exception_agent demo --backend claude-code` | Stub passed. CLI unavailable in the verification environment |
-| OpenAI API key | `python -m supplier_exception_agent demo --backend openai` | Stub passed. No API key configured for verification |
-| Anthropic API key | `python -m supplier_exception_agent demo --backend anthropic` | Stub passed. No API key configured for verification |
+| Python only | `python -X utf8 -m supplier_exception_agent demo` | Clean-checkout replay passed |
+| Signed-in Codex CLI | `python -X utf8 -m supplier_exception_agent demo --backend codex` | Stub passed. Live attempt received HTTP 401 |
+| Signed-in Claude Code CLI | `python -X utf8 -m supplier_exception_agent demo --backend claude-code` | Stub passed. CLI unavailable in the verification environment |
+| OpenAI API key | `python -X utf8 -m supplier_exception_agent demo --backend openai` | Stub passed. No API key configured for verification |
+| Anthropic API key | `python -X utf8 -m supplier_exception_agent demo --backend anthropic` | Stub passed. No API key configured for verification |
 
 Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for the corresponding API backend. Append `--check-ambiguity` to include the ambiguous-email smoke case. Live runs send synthetic emails to the selected backend and report the model ID and call latency. [Codex non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) · [Claude Code structured output](https://code.claude.com/docs/en/headless#get-structured-output) · [Anthropic API structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
