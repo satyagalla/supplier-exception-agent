@@ -4,7 +4,6 @@ Subject: Schedule update for PO-1042
 Hello,
 
 The shipment for PO-1042 has slipped because of a packing-line outage.
-Revised ETA: 2027-01-20.
-The SKU and order quantity are unchanged.
+PO-1042 will now arrive on January 20, 2027.
 
 Synthetic Supplier Dispatch

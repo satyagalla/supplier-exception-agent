@@ -1,0 +1,6 @@
+From: dispatch@supplier.example
+Subject: Correction for PO-1042
+
+The production line is back up. PO-1042 will now arrive on January 15, 2027.
+
+Synthetic Supplier Dispatch

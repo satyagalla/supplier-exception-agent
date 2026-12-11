@@ -1,6 +1,5 @@
 """Typed inputs and outputs for PO lookup and deterministic recovery simulation."""
 
-import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
@@ -104,43 +103,26 @@ def simulate(inputs: RecoveryInput) -> RecoveryOutput:
     )
 
 
-class EvidenceError(ValueError):
-    """The email or the proposed extraction needs clarification."""
+@dataclass(frozen=True)
+class SupplierUpdate:
+    revision: int
+    revised_eta: date
+    quote: str
+    message_sha256: str
 
 
 @dataclass(frozen=True)
-class Evidence:
-    po_id: str
-    revised_eta: date
-    quotes: tuple[str, ...]
-
-
-def read_evidence(email: str) -> Evidence:
-    """Recognize the PO reference and labeled ISO date in the synthetic format."""
-    po_ids = set(re.findall(r"\bPO-[0-9]+\b", email))
-    if len(po_ids) != 1:
-        raise EvidenceError("Expected exactly one distinct PO reference.")
-
-    lines = tuple(line.strip() for line in email.splitlines())
-    quotes = tuple(line for line in lines if re.match(r"Revised ETA\b", line, re.I))
-    dates = set()
-    for quote in quotes:
-        match = re.fullmatch(r"Revised ETA:[ \t]+([0-9]{4}-[0-9]{2}-[0-9]{2})\.?", quote, re.I)
-        if not match:
-            raise EvidenceError("A revised ETA line does not contain a single ISO date.")
-        try:
-            dates.add(date.fromisoformat(match[1]))
-        except ValueError as error:
-            raise EvidenceError("The revised ETA is not a calendar date.") from error
-    if len(dates) != 1:
-        raise EvidenceError("Expected one unambiguous revised ETA date.")
-    return Evidence(po_ids.pop(), dates.pop(), quotes)
+class UpdateIntake:
+    update: SupplierUpdate
+    previous_eta: date
+    disposition: Literal["accepted", "duplicate", "older_duplicate", "same_eta"]
 
 
 @dataclass(frozen=True)
 class TransferPayload:
     po_id: str
     sku: str
+    supplier_update: SupplierUpdate
     source: Stock
     destination: Stock
     units: int

@@ -1,0 +1,6 @@
+From: dispatch@supplier.example
+Subject: Schedule update for PO-1042
+
+PO-1042 might arrive on January 18, 2027 or January 20, 2027. We are checking with the carrier.
+
+Synthetic Supplier Dispatch
