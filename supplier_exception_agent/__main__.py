@@ -9,7 +9,7 @@ from typing import Any
 
 from .demo import FIXTURE, run_cases
 from .erp import ERP, LostResponse
-from .models import ModelError, OpenAI, Replay
+from .models import BACKENDS, ModelError, make_adapter
 from .serialization import encode_date, json_object
 from .workflow import plan
 
@@ -27,7 +27,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="Initialize the synthetic case")
     planning = commands.add_parser("plan", help="Accept an email update and recommend a recovery")
-    planning.add_argument("--adapter", choices=("replay", "openai"), default="replay")
+    planning.add_argument("--adapter", choices=BACKENDS, default="replay")
     planning.add_argument("--email", type=Path, default=FIXTURE)
     planning.add_argument("--payload-out", type=Path, help="Write the exact draft for review")
     approval = commands.add_parser("approve", help="Approve the exact draft JSON after review")
@@ -46,6 +46,10 @@ def main() -> int:
     ):
         suite = commands.add_parser(name, help=help_text)
         suite.add_argument("--output-dir", type=Path, help="Parent directory for the fresh databases")
+        if name == "demo":
+            suite.add_argument("--backend", choices=BACKENDS, default="replay")
+            suite.add_argument("--check-ambiguity", action="store_true",
+                               help="Also run the ambiguous-email smoke case")
     args = parser.parse_args()
 
     if args.command not in {"demo", "smoke-openai"} and args.db is None:
@@ -53,9 +57,10 @@ def main() -> int:
     printer = render_json if args.json else summarize
     try:
         if args.command in {"demo", "smoke-openai"}:
-            hosted = args.command == "smoke-openai"
-            result = run_cases(args.output_dir, OpenAI.from_env() if hosted else Replay(),
-                               hosted_smoke=hosted)
+            legacy_smoke = args.command == "smoke-openai"
+            backend = "openai" if legacy_smoke else args.backend
+            result = run_cases(args.output_dir, make_adapter(backend),
+                               include_ambiguity=legacy_smoke or args.check_ambiguity)
         else:
             result = run_command(args)
     except (OSError, ValueError, sqlite3.Error, ModelError, LostResponse) as error:
@@ -74,7 +79,7 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
             erp.initialize()
             return {"status": "initialized"}
         if args.command == "plan":
-            adapter = Replay() if args.adapter == "replay" else OpenAI.from_env()
+            adapter = make_adapter(args.adapter)
             result = plan(erp, args.email.read_text(encoding="utf-8"), adapter)
             if result["status"] == "ready" and args.payload_out:
                 args.payload_out.write_text(render_json(result["payload"]) + "\n", encoding="utf-8")
@@ -132,7 +137,7 @@ def summarize(result: dict[str, Any]) -> str:
     if status == "trace":
         return render_json(result)
     if "cases" in result:
-        sections = []
+        sections = ["Approvals in this demo are simulated."]
         for case in result["cases"]:
             tag = "PASS" if case["passed"] else "FAIL"
             sections.append("\n".join([
@@ -173,9 +178,15 @@ def summarize(result: dict[str, Any]) -> str:
     elif status == "wait":
         lines.append("Recommend waiting. Transfer approval is unnecessary.")
     elif status == "approved":
-        lines.append(f"Approved exact transfer {result['payload_sha256'][:12]}.")
+        digest = result["payload_sha256"][:12]
+        if result.get("simulated"):
+            lines.append(f"Simulated approval for exact transfer {digest}.")
+        else:
+            lines.append(f"Approved exact transfer {digest}.")
     elif status == "executed":
-        lines.append(f"ERP receipt {result['receipt']['order_id']}.")
+        order_id = result["receipt"]["order_id"]
+        lines.append(f"Retry returned ERP receipt {order_id}." if result.get("retry")
+                     else f"ERP receipt {order_id}.")
     elif status == "replan_required":
         lines.extend(stale_summary(result["changes"]))
     elif status == "orders":

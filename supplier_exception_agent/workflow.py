@@ -9,11 +9,8 @@ from typing import Any
 from .domain import Policy, POLookupInput, RecoveryInput, TransferPayload, simulate
 from .erp import ERP
 from .evidence import EvidenceError, read_evidence
-from .models import Adapter, ModelError
+from .models import Adapter, EVIDENCE_FIELDS, ModelError
 from .serialization import canonical
-
-
-EVIDENCE_FIELDS = {"po_id", "revised_eta", "quote", "summary"}
 
 
 def plan(erp: ERP, email: str, adapter: Adapter, policy: Policy = Policy()) -> dict[str, Any]:
@@ -32,7 +29,8 @@ def plan(erp: ERP, email: str, adapter: Adapter, policy: Policy = Policy()) -> d
     except ModelError as error:
         if adapter.model_id:
             model_result["model_call"] = {
-                "model_id": adapter.model_id, "latency_ms": round((perf_counter() - started) * 1000),
+                "model_id": error.model_id or adapter.model_id,
+                "latency_ms": round((perf_counter() - started) * 1000),
             }
             erp.record("model_call_failed", **model_result["model_call"])
         return stop("model_error", str(error))
@@ -48,7 +46,7 @@ def plan(erp: ERP, email: str, adapter: Adapter, policy: Policy = Policy()) -> d
         return stop("clarification_required", str(error))
 
     proposal = extraction.proposal
-    if proposal.keys() != EVIDENCE_FIELDS or any(not isinstance(v, str) for v in proposal.values()):
+    if proposal.keys() != set(EVIDENCE_FIELDS) or any(not isinstance(v, str) for v in proposal.values()):
         return stop("rejected", "Model output must contain only the supplier evidence fields.")
     if (proposal["po_id"].upper() != evidence.po_id
             or proposal["revised_eta"] != evidence.revised_eta.isoformat()

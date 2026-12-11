@@ -1,0 +1,286 @@
+{
+  "events": [
+    {
+      "detail": {
+        "adapter": "Replay",
+        "message_sha256": "a0c3905e99021a521af1339703c4a194cd5a23a9323c3fa109f407ef29922ab0"
+      },
+      "event": "planning_started",
+      "seq": 1
+    },
+    {
+      "detail": {
+        "adapter_summary": "The supplier updated the arrival date for PO-1042.",
+        "po_id": "PO-1042",
+        "quote": "PO-1042 will now arrive on January 20, 2027.",
+        "revised_eta": "2027-01-20"
+      },
+      "event": "eta_extracted",
+      "seq": 2
+    },
+    {
+      "detail": {
+        "destination": "EAST",
+        "original_eta": "2027-01-15",
+        "po_id": "PO-1042",
+        "sku": "SKU-RED",
+        "units": 1500
+      },
+      "event": "po_matched",
+      "seq": 3
+    },
+    {
+      "detail": {
+        "po_id": "PO-1042",
+        "previous_eta": "2027-01-15",
+        "previous_revision": null,
+        "update": {
+          "message_sha256": "a0c3905e99021a521af1339703c4a194cd5a23a9323c3fa109f407ef29922ab0",
+          "quote": "PO-1042 will now arrive on January 20, 2027.",
+          "revised_eta": "2027-01-20",
+          "revision": 1
+        }
+      },
+      "event": "supplier_update_accepted",
+      "seq": 4
+    },
+    {
+      "detail": {
+        "inputs": {
+          "inventory": {
+            "destination": {
+              "revision": 0,
+              "units": 300,
+              "warehouse": "EAST"
+            },
+            "source": {
+              "revision": 0,
+              "units": 2000,
+              "warehouse": "WEST"
+            }
+          },
+          "order": {
+            "destination": "EAST",
+            "original_eta": "2027-01-15",
+            "po_id": "PO-1042",
+            "sku": "SKU-RED",
+            "units": 1500
+          },
+          "policy": {
+            "cost_per_unit_cents": 30,
+            "demand_on": "2027-01-16",
+            "demand_units": 1500,
+            "ship_on": "2027-01-14",
+            "source": "WEST",
+            "source_floor": 800,
+            "transit_days": 1
+          },
+          "revised_eta": "2027-01-20"
+        },
+        "supplier_revision": 1,
+        "transfer": {
+          "arrival_on": "2027-01-15",
+          "blockers": [],
+          "cost_cents": 36000,
+          "scenario_id": "transfer",
+          "source_after": 800,
+          "transfer_units": 1200,
+          "unfilled_units": 0
+        },
+        "wait": {
+          "arrival_on": null,
+          "blockers": [],
+          "cost_cents": 0,
+          "scenario_id": "wait",
+          "source_after": 2000,
+          "transfer_units": 0,
+          "unfilled_units": 1200
+        }
+      },
+      "event": "scenarios_compared",
+      "seq": 5
+    },
+    {
+      "detail": {
+        "reason": "Transfer covers the shortfall on time and preserves the source stock floor.",
+        "scenario_id": "transfer"
+      },
+      "event": "scenario_selected",
+      "seq": 6
+    },
+    {
+      "detail": {
+        "approval_status": "pending",
+        "payload": {
+          "arrival_on": "2027-01-15",
+          "cost_cents": 36000,
+          "destination": {
+            "revision": 0,
+            "units": 300,
+            "warehouse": "EAST"
+          },
+          "po_id": "PO-1042",
+          "ship_on": "2027-01-14",
+          "sku": "SKU-RED",
+          "source": {
+            "revision": 0,
+            "units": 2000,
+            "warehouse": "WEST"
+          },
+          "supplier_update": {
+            "message_sha256": "a0c3905e99021a521af1339703c4a194cd5a23a9323c3fa109f407ef29922ab0",
+            "quote": "PO-1042 will now arrive on January 20, 2027.",
+            "revised_eta": "2027-01-20",
+            "revision": 1
+          },
+          "units": 1200
+        },
+        "payload_sha256": "db81493e6e436b8d6fbbe968a1d32ca8dfd1e4b72b66c560014610afbd454494"
+      },
+      "event": "draft_ready",
+      "seq": 7
+    },
+    {
+      "detail": {
+        "payload_sha256": "db81493e6e436b8d6fbbe968a1d32ca8dfd1e4b72b66c560014610afbd454494"
+      },
+      "event": "approval_granted",
+      "seq": 8
+    },
+    {
+      "detail": {
+        "adapter": "Replay",
+        "message_sha256": "24f9da66fcfa98353379d54eadc2288e4aec18f0ec1a04088d1a0fb4b65de89d"
+      },
+      "event": "planning_started",
+      "seq": 9
+    },
+    {
+      "detail": {
+        "adapter_summary": "The supplier updated the arrival date for PO-1042.",
+        "po_id": "PO-1042",
+        "quote": "PO-1042 will now arrive on January 15, 2027.",
+        "revised_eta": "2027-01-15"
+      },
+      "event": "eta_extracted",
+      "seq": 10
+    },
+    {
+      "detail": {
+        "destination": "EAST",
+        "original_eta": "2027-01-15",
+        "po_id": "PO-1042",
+        "sku": "SKU-RED",
+        "units": 1500
+      },
+      "event": "po_matched",
+      "seq": 11
+    },
+    {
+      "detail": {
+        "po_id": "PO-1042",
+        "previous_eta": "2027-01-20",
+        "previous_revision": 1,
+        "update": {
+          "message_sha256": "24f9da66fcfa98353379d54eadc2288e4aec18f0ec1a04088d1a0fb4b65de89d",
+          "quote": "PO-1042 will now arrive on January 15, 2027.",
+          "revised_eta": "2027-01-15",
+          "revision": 2
+        }
+      },
+      "event": "supplier_update_accepted",
+      "seq": 12
+    },
+    {
+      "detail": {
+        "inputs": {
+          "inventory": {
+            "destination": {
+              "revision": 0,
+              "units": 300,
+              "warehouse": "EAST"
+            },
+            "source": {
+              "revision": 0,
+              "units": 2000,
+              "warehouse": "WEST"
+            }
+          },
+          "order": {
+            "destination": "EAST",
+            "original_eta": "2027-01-15",
+            "po_id": "PO-1042",
+            "sku": "SKU-RED",
+            "units": 1500
+          },
+          "policy": {
+            "cost_per_unit_cents": 30,
+            "demand_on": "2027-01-16",
+            "demand_units": 1500,
+            "ship_on": "2027-01-14",
+            "source": "WEST",
+            "source_floor": 800,
+            "transit_days": 1
+          },
+          "revised_eta": "2027-01-15"
+        },
+        "supplier_revision": 2,
+        "transfer": {
+          "arrival_on": "2027-01-15",
+          "blockers": [
+            "no_shortfall"
+          ],
+          "cost_cents": 0,
+          "scenario_id": "transfer",
+          "source_after": 2000,
+          "transfer_units": 0,
+          "unfilled_units": 0
+        },
+        "wait": {
+          "arrival_on": null,
+          "blockers": [],
+          "cost_cents": 0,
+          "scenario_id": "wait",
+          "source_after": 2000,
+          "transfer_units": 0,
+          "unfilled_units": 0
+        }
+      },
+      "event": "scenarios_compared",
+      "seq": 13
+    },
+    {
+      "detail": {
+        "reason": "Waiting covers all demand.",
+        "scenario_id": "wait"
+      },
+      "event": "scenario_selected",
+      "seq": 14
+    },
+    {
+      "detail": {
+        "changes": {
+          "supplier_update": {
+            "current": {
+              "message_sha256": "24f9da66fcfa98353379d54eadc2288e4aec18f0ec1a04088d1a0fb4b65de89d",
+              "quote": "PO-1042 will now arrive on January 15, 2027.",
+              "revised_eta": "2027-01-15",
+              "revision": 2
+            },
+            "expected": {
+              "message_sha256": "a0c3905e99021a521af1339703c4a194cd5a23a9323c3fa109f407ef29922ab0",
+              "quote": "PO-1042 will now arrive on January 20, 2027.",
+              "revised_eta": "2027-01-20",
+              "revision": 1
+            }
+          }
+        },
+        "payload_sha256": "db81493e6e436b8d6fbbe968a1d32ca8dfd1e4b72b66c560014610afbd454494",
+        "reason": "supplier_eta_changed"
+      },
+      "event": "draft_stale",
+      "seq": 15
+    }
+  ],
+  "status": "trace"
+}

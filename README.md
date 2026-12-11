@@ -1,32 +1,61 @@
 # Supplier Exception Agent
 
-A synthetic supplier email moves the ETA for `PO-1042` from January 15 to January 20, 2027.
-Waiting leaves 1,200 units of demand unfilled. A $360 transfer arrives by the demand date
-and leaves 800 units at WEST, its stock floor. If the supplier later confirms January 15
-again, the recommendation switches to waiting and the earlier approval becomes stale.
+Turns a supplier delay into a recovery recommendation and a transfer order a planner can approve.
 
-## Run both cases
+A supplier pushes back `PO-1042`. Waiting leaves **1,200 units unfilled**. A **$360 warehouse transfer** covers the shortfall.
 
-Use Python 3.10+ with SQLite support. The default replay needs zero dependencies or credentials.
+- **Run 1 · Approved transfer.** The mock ERP writes one order. Retrying returns the same receipt.
+- **Run 2 · Supplier corrects the ETA.** The recommendation switches to waiting. The prior approval becomes stale, and the mock ERP writes zero orders.
 
-```sh
-python3 -m supplier_exception_agent demo --output-dir demo
-python3 -m unittest discover -s tests -v
+### Run 1 · Approved transfer
+
+```text
+Supplier quote  “PO-1042 will now arrive on January 20, 2027.”
+Wait leaves 1,200 units unfilled. Transfer cost $360.00.
+Simulated approval for exact transfer db81493e6e43.
+ERP receipt ST-db81493e6e43.
+Retry returned ERP receipt ST-db81493e6e43.
+1 persisted order.
 ```
 
-The demo simulates the operator's approval of the exact displayed draft in each case.
-Every run creates two fresh SQLite databases and prints their paths. The successful
-case has **one persisted order**. The correction case blocks the old approval and has
-**zero persisted orders**.
+### Run 2 · Supplier corrects the ETA
 
-## Review and approve a draft manually
+```text
+Supplier quote  “PO-1042 will now arrive on January 15, 2027.”
+Wait leaves 0 units unfilled. Transfer cost $0.00.
+Recommend waiting. Transfer approval is unnecessary.
+Write blocked. Approval is stale.
+Supplier ETA changed from 2027-01-20 (revision 1) to 2027-01-15 (revision 2).
+0 persisted orders.
+```
 
-Run from the repository root with a fresh directory. The default email is
-[the ordinary-language delay fixture](supplier_exception_agent/fixtures/supplier_delay.txt).
+### Watch the 90-second terminal replay
+
+[![Captioned terminal replay of the approved transfer and the supplier correction that blocks the prior approval](docs/demo/terminal-replay.gif)](https://raw.githubusercontent.com/satyagalla/supplier-exception-agent/main/docs/demo/terminal-replay.mp4)
+
+[Open the MP4 recording](https://raw.githubusercontent.com/satyagalla/supplier-exception-agent/main/docs/demo/terminal-replay.mp4)
+
+Run the same demo from the repository root with Python 3.10+ and SQLite support.
+
+```sh
+python -m supplier_exception_agent demo
+```
+
+Replay is the default. It needs no API key or extra packages. Approvals are simulated.
+Each run creates fresh temporary SQLite databases and prints their paths.
+
+## Inspect the workflow
+
+[Delay email](supplier_exception_agent/fixtures/supplier_delay.txt) · [Correction email](supplier_exception_agent/fixtures/supplier_correction.txt) · [Approved-transfer trace](docs/demo/approved-transfer.trace.json) · [Superseded-approval trace](docs/demo/superseded-approval.trace.json) · [Clean-checkout verification](docs/demo/verification.md)
+
+The adapter returns the PO, ETA, exact quote, and a one-sentence summary. Code verifies the evidence and runs the recovery policy. Approval binds the exact transfer to the accepted supplier update and both warehouses' inventory revisions. The mock ERP rechecks those bindings inside the write transaction.
+
+<details>
+<summary>Review and approve the payload manually</summary>
 
 ```sh
 review="$(mktemp -d)"
-agent() { python3 -m supplier_exception_agent --db "$review/erp.sqlite" "$@"; }
+agent() { python -m supplier_exception_agent --db "$review/erp.sqlite" "$@"; }
 agent init
 agent plan --payload-out "$review/transfer.json"
 cat "$review/transfer.json"
@@ -35,56 +64,27 @@ agent execute --payload "$review/transfer.json"
 agent orders
 ```
 
-To review the correction, start a fresh run and stop after `approve`. Then run the
-following commands. The attempted execution returns exit code 2 and explains the change.
+To inspect the superseded approval, start with a fresh database and stop after `approve`.
 
 ```sh
 agent plan --email supplier_exception_agent/fixtures/supplier_correction.txt
-agent execute --payload "$review/transfer.json"
-agent orders
+agent execute --payload "$review/transfer.json"  # Expected exit code 2.
+agent orders                                     # Expected count 0.
 agent trace
 ```
 
-`trace` shows the evidence, simulation, decision, approved payload digest, and
-the expected and current values behind a stale approval. Use global `--json`
-before a subcommand for raw output. To inspect the inventory check, change EAST
-stock after approval with `agent set-stock --warehouse EAST --units 400`.
+</details>
 
-## How the decision is made
+## Optional live backends
 
-The application verifies the adapter's PO, date, and verbatim quote against the
-email. The synthetic parser accepts affirmative arrival statements with a named
-date or a labeled ISO ETA. Unclear, conflicting, or conditional statements need
-clarification. The adapter's summary is included in the trace.
+All backends use the same extraction schema, planner, approval gate, and mock ERP. Only replay has a completed end-to-end run without mocks in this release. The live options below are experimental.
 
-Code recommends waiting when it covers demand, a transfer when it covers the
-shortfall on time and preserves the source floor, and escalation otherwise.
-Approval binds to the canonical payload, stock revisions, and accepted supplier
-revision. The CLI treats distinct confirmed ETA changes in intake order. Duplicate
-messages and confirmations of the same ETA preserve the revision. Approvals
-from older database versions without an update binding require replanning.
+| What you have | Command | Verification |
+| --- | --- | --- |
+| Python only | `python -m supplier_exception_agent demo` | Clean-checkout replay passed |
+| Signed-in Codex CLI | `python -m supplier_exception_agent demo --backend codex` | Stub passed. Live attempt received HTTP 401 |
+| Signed-in Claude Code CLI | `python -m supplier_exception_agent demo --backend claude-code` | Stub passed. CLI unavailable in the verification environment |
+| OpenAI API key | `python -m supplier_exception_agent demo --backend openai` | Stub passed. No API key configured for verification |
+| Anthropic API key | `python -m supplier_exception_agent demo --backend anthropic` | Stub passed. No API key configured for verification |
 
-SQLite rechecks both snapshots under a write lock, then commits the source
-reservation, order, and audit event together. An exact retry returns the stored
-receipt even after a supplier correction.
-
-## Hosted smoke checks
-
-With an existing `OPENAI_API_KEY`, run the three hosted cases separately from replay.
-
-```sh
-python3 -m supplier_exception_agent smoke-openai --output-dir demo
-```
-
-The command checks the clear delay, an ambiguous email, and a correction after
-approval. Each call reports its model ID and latency. The default model is
-`gpt-4.1-mini`, overridable with `OPENAI_MODEL`. Each request sends one synthetic
-email to the OpenAI Responses API. To use the hosted adapter in a manual run, add
-`--adapter openai` to `plan`.
-
-## Two-minute walkthrough
-
-- **0:00–0:25** Open the delay email, then run the demo and point to the exact quote and ETA change.
-- **0:25–1:00** Show the 1,200-unit shortage and the $360 transfer. Point to the approved payload, receipt, and one persisted order.
-- **1:00–1:40** Show the same approval in the fresh run and the supplier's January 15 correction. Waiting now covers demand. The old approval is blocked and the database has zero orders.
-- **1:40–2:00** Show the audit event with the two supplier revisions and explain why the write was blocked.
+Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for the corresponding API backend. Append `--check-ambiguity` to include the ambiguous-email smoke case. Live runs send synthetic emails to the selected backend and report the model ID and call latency. [Codex non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) · [Claude Code structured output](https://code.claude.com/docs/en/headless#get-structured-output) · [Anthropic API structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
